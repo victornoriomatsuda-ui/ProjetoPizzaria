@@ -1,0 +1,12 @@
+import { Request, Response } from "express";
+import { CreateOrderService } from "../../services/order/CreateOrdersService";
+
+export class CreateOrderController {
+    async handle(req: Request, res: Response ) {
+        const { table } = req.body;
+        const createOrder = new CreateOrderService();
+        const order = await createOrder.execute({ table });
+
+        return res.status(201).json(order);
+    }
+}
