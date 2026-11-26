@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Pizzaria
 
 Aplicação full stack para gerenciamento operacional de uma pizzaria, composta por uma API em Node.js e um painel administrativo web.
@@ -361,3 +362,6 @@ pizzaria/
 - `src/lib/api.ts`: cliente HTTP usado pelo frontend.
 - `src/lib/auth.ts`: obtenção, gravação e remoção do token via cookies.
 - `src/lib/types.ts`: tipos compartilhados das entidades.
+=======
+# ProjetoPizzaria
+>>>>>>> a96ef4858b54379ff86fc4a050e885bafc8e14d8
