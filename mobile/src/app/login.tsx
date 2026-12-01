@@ -1,30 +1,43 @@
 import { Colors, Spacing } from "@/constants/theme";
 import { useState } from "react";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { Button } from "../../components/button";
 import { Input } from "../../components/input";
+import { useAuth } from "../../contexts/authContext";
+import { useRouter } from "expo-router";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const { signIn } = useAuth();
+  const router = useRouter();
 
-  function handleLogin(){
-    
+  async function handleLogin() {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert("Campos vazios");
+      return;
+    }
+    try {
+      setLoading(true);
+      await signIn(email, password);
+      router.replace("/(authenticated)/dashboard");
+    } catch (error) {
+      Alert.alert("Erro no login");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={styles.container} behavior={undefined}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -49,7 +62,7 @@ export default function Login() {
             onChangeText={setPassword}
           />
 
-          <Button title="Acessar" loading={loading} onPress={handleLogin}/>
+          <Button title="Acessar" loading={loading} onPress={handleLogin} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
