@@ -26,6 +26,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     async function loadData() {
       await loadStorageData();
     }
+    loadData();
   }, []);
 
   async function loadStorageData() {
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(userData);
     } catch (error) {
       console.log(error);
+      throw error;
     }
   }
 

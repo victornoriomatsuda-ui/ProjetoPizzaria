@@ -51,3 +51,12 @@ export interface AddItemRequest {
 export interface SendOrderRequest {
   order_id: string;
 }
+
+export interface Order {
+  id: string;
+  table: number;
+  status: boolean;
+  draft: boolean;
+  createdAt: string;
+  items?: Item[];
+}

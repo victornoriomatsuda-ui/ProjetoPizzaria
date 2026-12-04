@@ -1,4 +1,5 @@
 import { Colors, Spacing } from "@/constants/theme";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
@@ -11,7 +12,6 @@ import {
 import { Button } from "../../components/button";
 import { Input } from "../../components/input";
 import { useAuth } from "../../contexts/authContext";
-import { useRouter } from "expo-router";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -58,9 +58,10 @@ export default function Login() {
           <Input
             label="Senha"
             placeholder="Sua senha"
-            value={email}
+            value={password}
             onChangeText={setPassword}
-          />
+            secureTextEntry={true}
+          ></Input>
 
           <Button title="Acessar" loading={loading} onPress={handleLogin} />
         </View>
