@@ -2,14 +2,16 @@ import { Colors, Spacing } from "@/constants/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
+import { Select } from "../../../components/select";
 import api from "../../../services/api";
-import { Category } from "../../../types";
+import { Category, Product } from "../../../types";
 
 export default function Order() {
   const router = useRouter();
@@ -18,12 +20,27 @@ export default function Order() {
     table: string;
   }>();
 
+  const [SelectedCategories, setSelectedCategories] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
+
+  const [SelectedProduct, setSelectedProduct] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+
   const [loadingCategories, setLoadingCategories] = useState(true);
+  const [loadingProduct, setLoadingProduct] = useState(false);
 
   useEffect(() => {
     loadCategories();
   }, []);
+
+  useEffect(() => {
+    if (SelectedCategories) {
+      loadProducts(SelectedCategories);
+    } else {
+      setProducts([]);
+      setSelectedCategories("");
+    }
+  }, [SelectedCategories]);
 
   async function loadCategories() {
     try {
@@ -33,6 +50,21 @@ export default function Order() {
       console.log(error);
     } finally {
       setLoadingCategories(false);
+    }
+  }
+
+  async function loadProducts(categoryId: string) {
+    try {
+      setLoadingProduct(true);
+      const response = await api.get<Product[]>("/category/product", {
+        params: { category_id: categoryId },
+      });
+
+      setProducts(response.data);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoadingProduct(false);
     }
   }
 
@@ -52,6 +84,28 @@ export default function Order() {
           onPress={() => router.back()}
         ></Pressable>
       </View>
+      <ScrollView style={styles.scrollContent}>
+        <Select
+          label="Categorias"
+          placeholder="Selecione a categoria"
+          options={categories.map((c) => ({ label: c.name, value: c.id }))}
+          selectedValue={SelectedCategories}
+          onValueChange={setSelectedCategories}
+        />
+
+        {loadingProduct ? (
+          <ActivityIndicator size="small" />
+        ) : (
+          SelectedCategories && (
+            <Select
+              placeholder="Selecione um produto"
+              options={products.map((p) => ({ label: p.name, value: p.id }))}
+              selectedValue={SelectedProduct}
+              onValueChange={setSelectedProduct}
+            />
+          )
+        )}
+      </ScrollView>
     </View>
   );
 }
@@ -85,5 +139,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark.textSecondary,
     height: 24,
     width: 24,
+  },
+  scrollContent: {
+    padding: Spacing.five,
+    gap: 14,
   },
 });

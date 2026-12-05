@@ -25,6 +25,8 @@ export interface Product {
   name: string;
   price: number;
   description: string;
+  banner: string;
+  disable: boolean;
   category_id: string;
   createdAt: string;
   category?: Category;
