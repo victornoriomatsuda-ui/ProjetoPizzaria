@@ -1,73 +1,71 @@
-import { DeleteProductButton } from "@/components/dashboard/deleteProducButton";
+import { Suspense } from "react";
+import { ProductCatalog } from "@/components/dashboard/productCatalog";
 import { ProductForm } from "@/components/dashboard/productForm";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiClient } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { Category, Product } from "@/lib/types";
+import { Plus } from "lucide-react";
 
-const priceFormatter = new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL"
-})
+export default function Products() {
+  return (
+    <Suspense fallback={<ProductsLoading />}>
+      <ProductsContent />
+    </Suspense>
+  );
+}
 
+async function ProductsContent() {
+  const token = await getToken();
+  const [products, categories] = await Promise.all([
+    apiClient<Product[]>("/products", { token: token! }),
+    apiClient<Category[]>("/category", { token: token! }),
+  ]);
 
-export default async function Products() {
-    const token = await getToken();
-    const [products, categories] = await Promise.all([
-        apiClient<Product[]>("/products", { token: token! }),
-        apiClient<Category[]>("/category", { token: token! })
-    ]);
-    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-
-    return(
-        <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl">Produtos</h1>
-                </div>
-
-                <ProductForm categories={categories} />
-            </div>
-
-            {products.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {products.map((product) => (
-                        <Card key={product.id} className="bg-chart-3 hover:shadow-md">
-                            <img
-                                src={product.banner}
-                                alt={product.name}
-                                className="h-48 w-full object-cover"
-                            />
-                            <CardHeader>
-                                <CardTitle className="flex items-center justify-between gap-2 md:text-lg">
-                                    <span className="text-white font-bold">{product.name}</span>
-                                    <span className="text-white font-bold">
-                                        {priceFormatter.format(product.price / 100)}
-                                    </span>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                            <div className="flex justify-between">
-                                <div>
-                                <p className="text-gray-300">{product.description}</p>
-                                <p className="text-gray-300">
-                                    Categoria: {categoryNames.get(product.category_id) ?? "Não encontrada"}
-                                </p>                                     
-                                </div>
-                                <div className="pt-2">
-                                    <DeleteProductButton productId={product.id}/>
-                                </div>                               
-                            </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-            )}
-
-            {products.length === 0 && (
-                <p className="text-gray-300">Nenhum produto cadastrado.</p>
-            )}
+  return (
+    <section className="space-y-5 text-[#f4f4f5]">
+      <header className="flex flex-col gap-3 border-b border-[#323236] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+            Produtos
+          </h1>
+          <span className="rounded-md bg-[#2e2e32] px-2.5 py-1 font-mono text-xs tabular-nums text-[#d4d4d8]">
+            {products.length}{" "}
+            {products.length >= 1 ? "cadastrado" : "cadastrados"}
+          </span>
         </div>
-    );
+        <ProductForm categories={categories} />
+      </header>
+
+      <ProductCatalog products={products} categories={categories} />
+    </section>
+  );
+}
+
+function ProductsLoading() {
+  return (
+    <section className="space-y-5 text-[#f4f4f5]" aria-busy="true">
+      <header className="flex flex-col gap-3 border-b border-[#323236] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+            Produtos
+          </h1>
+          <span className="rounded-md bg-[#2e2e32] px-2.5 py-1 text-xs text-[#a1a1aa]">
+            Carregando...
+          </span>
+        </div>
+        <Button
+          type="button"
+          disabled
+          className="inline-flex items-center gap-2 bg-[#dc2626] text-white"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          Novo produto
+        </Button>
+      </header>
+      <p className="py-8 text-center text-sm text-[#a1a1aa]" role="status">
+        Carregando produtos...
+      </p>
+    </section>
+  );
 }
