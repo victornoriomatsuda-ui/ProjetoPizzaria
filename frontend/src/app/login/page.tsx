@@ -13,7 +13,7 @@ async function RedirectAuthenticatedUser() {
 }
 export default function Login() {
   return (
-    <div className="bg-chart-4 min-h-screen flex items-center justify-center px-4 py-8">
+    <main className="flex min-h-screen items-center justify-center bg-[#141416] px-4 py-8">
       <div className="w-full">
         <LoginForm />
         <Suspense
@@ -22,6 +22,6 @@ export default function Login() {
           <RedirectAuthenticatedUser />
         </Suspense>
       </div>
-    </div>
+    </main>
   );
 }
