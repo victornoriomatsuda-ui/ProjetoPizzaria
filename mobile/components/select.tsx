@@ -1,4 +1,4 @@
-import { Colors, Spacing } from "@/constants/theme";
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import {
     FlatList,
@@ -42,8 +42,29 @@ export function Select({
     <View style={styles.container}>
       {label && <Text style={styles.label}>{label}</Text>}
 
-      <Pressable style={styles.selectButton} onPress={() => setModal(true)}>
-        <Text style={styles.selectText}>{displayText}</Text>
+      <Pressable
+        style={styles.selectButton}
+        onPress={() => setModal(true)}
+        accessibilityRole="button"
+        accessibilityLabel={label || placeholder}
+      >
+        <Text
+          style={[
+            styles.selectText,
+            !selectedOption && styles.placeholderText,
+          ]}
+        >
+          {displayText}
+        </Text>
+        <SymbolView
+          name={{
+            ios: "chevron.down",
+            android: "expand_more",
+            web: "expand_more",
+          }}
+          tintColor="#52525B"
+          size={18}
+        />
       </Pressable>
 
       <Modal
@@ -67,6 +88,10 @@ export function Select({
                 <Pressable
                   style={styles.optionItem}
                   onPress={() => handleChange(item.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    selected: item.value === selectedValue,
+                  }}
                 >
                   <Text
                     style={[
@@ -89,57 +114,82 @@ export function Select({
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    paddingBottom: 8,
+    gap: 4,
   },
   label: {
-    color: Colors.dark.textSecondary,
-    fontSize: 24,
+    color: "#18181B",
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
   },
   selectButton: {
-    height: 50,
-    borderRadius: 4,
+    height: 44,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "space-between",
     flexDirection: "row",
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: 12,
+    backgroundColor: "#FFFFFF",
   },
   selectText: {
-    fontSize: 24,
+    flex: 1,
+    marginRight: 8,
+    color: "#18181B",
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "500",
+  },
+  placeholderText: {
+    color: "#71717A",
   },
   modal: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0, 0.7)",
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
     justifyContent: "center",
     alignItems: "center",
-    padding: Spacing.five,
+    padding: 16,
   },
   modalContent: {
-    backgroundColor: Colors.dark.background,
+    backgroundColor: "#FFFFFF",
     width: "100%",
-    maxWidth: "70%",
-    borderRadius: 5,
+    maxWidth: 480,
+    maxHeight: "80%",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    borderRadius: 8,
+    overflow: "hidden",
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignContent: "center",
-    padding: Spacing.three,
+    alignItems: "center",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E5E7EB",
   },
   modalTitle: {
-    color: Colors.dark.text,
-    fontSize: 24,
+    color: "#18181B",
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "700",
   },
   optionItem: {
-    padding: Spacing.three,
+    minHeight: 48,
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3F4F6",
   },
   optionText: {
-    color: Colors.dark.backgroundElement,
+    color: "#18181B",
+    fontSize: 14,
+    lineHeight: 20,
   },
   optionSelected: {
-    color: Colors.dark.textSecondary,
-    fontWeight: "bold",
+    color: "#DC2626",
+    fontWeight: "700",
   },
 });

@@ -1,5 +1,6 @@
-import { Colors, Spacing } from "@/constants/theme";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,12 +11,12 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "../../../components/button";
 import { OrderItem } from "../../../components/Items";
 import { QuantityControl } from "../../../components/QuantityControl";
 import { Select } from "../../../components/select";
 import api from "../../../services/api";
 import { Category, Item, Product } from "../../../types";
+import { formatPrice } from "../../../utils/format";
 
 export default function Order() {
   const router = useRouter();
@@ -37,6 +38,10 @@ export default function Order() {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadingProduct, setLoadingProduct] = useState(false);
   const [loadingAddItem, setLoadingAddItem] = useState(false);
+  const total = items.reduce(
+    (sum, item) => sum + item.product.price * item.amount,
+    0,
+  );
 
   useEffect(() => {
     loadCategories();
@@ -102,7 +107,7 @@ export default function Order() {
   async function handleRemoveItem(item_id: string) {
     try {
       await api.delete("/order/remove", {
-        params: { item_id: item_id },
+        data: { item_id: item_id, order_id: order_id },
       });
       const updatedItems = items.filter((item) => item.id !== item_id);
       setItems(updatedItems);
@@ -125,80 +130,170 @@ export default function Order() {
   if (loadingCategories) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size={48} color={Colors.dark.background} />
+        <StatusBar style="light" />
+        <ActivityIndicator size={48} color="#DC2626" />
       </View>
     );
   }
+
   return (
     <View style={styles.container}>
-      <View style={styles.headerContent}>
-        <Text style={styles.headerTitle}>Mesa {table}</Text>
+      <StatusBar style="light" />
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <View style={styles.headerBrand}>
+          <View style={styles.headerIcon}>
+            <SymbolView
+              name={{
+                ios: "rectangle.grid.1x2",
+                android: "table_restaurant",
+                web: "table_restaurant",
+              }}
+              tintColor="#FFFFFF"
+              size={18}
+            />
+          </View>
+          <View>
+            <Text style={styles.headerTitle}>Mesa {table}</Text>
+            <Text style={styles.headerSubtitle}>Novo pedido</Text>
+          </View>
+        </View>
         <Pressable
           style={styles.closeButton}
           onPress={() => router.back()}
-        ></Pressable>
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          hitSlop={8}
+        >
+          <SymbolView
+            name={{ ios: "xmark", android: "close", web: "close" }}
+            tintColor="#F87171"
+            size={18}
+          />
+        </Pressable>
       </View>
       <ScrollView
         style={styles.scrollContent}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={styles.scrollContentContainer}
+        keyboardShouldPersistTaps="handled"
       >
-        <Select
-          label="Categorias"
-          placeholder="Selecione a categoria"
-          options={categories.map((c) => ({ label: c.name, value: c.id }))}
-          selectedValue={selectedCategories}
-          onValueChange={setSelectedCategories}
-        />
+        <View style={styles.builderCard}>
+          <Select
+            label="Categorias"
+            placeholder="Selecione a categoria"
+            options={categories.map((c) => ({ label: c.name, value: c.id }))}
+            selectedValue={selectedCategories}
+            onValueChange={setSelectedCategories}
+          />
 
-        {loadingProduct ? (
-          <ActivityIndicator size="small" />
-        ) : (
-          selectedCategories && (
-            <Select
-              placeholder="Selecione um produto"
-              options={products.map((p) => ({ label: p.name, value: p.id }))}
-              selectedValue={selectedProduct}
-              onValueChange={setSelectedProduct}
-            />
-          )
-        )}
+          {loadingProduct ? (
+            <View style={styles.productLoading}>
+              <Text style={styles.fieldLabel}>Produto</Text>
+              <ActivityIndicator size="small" color="#DC2626" />
+            </View>
+          ) : (
+            selectedCategories && (
+              <Select
+                label="Produto"
+                placeholder="Selecione um produto"
+                options={products.map((p) => ({
+                  label: `${p.name} — ${formatPrice(p.price)}`,
+                  value: p.id,
+                }))}
+                selectedValue={selectedProduct}
+                onValueChange={setSelectedProduct}
+              />
+            )
+          )}
 
-        {selectedProduct && (
-          <View style={styles.quantitySection}>
-            <Text style={styles.quantityLabel}>Quantidade</Text>
-            <QuantityControl
-              quantity={quantity}
-              onIncrement={() => setQuantity((q) => q + 1)}
-              onDecrement={() => {
-                if (quantity <= 1) {
-                  setQuantity(1);
-                  return;
-                }
-                setQuantity((q) => q - 1);
-              }}
-            />
-          </View>
-        )}
+          {selectedProduct && (
+            <View style={styles.quantitySection}>
+              <Text style={styles.quantityLabel}>Quantidade</Text>
+              <QuantityControl
+                quantity={quantity}
+                onIncrement={() => setQuantity((q) => q + 1)}
+                onDecrement={() => {
+                  if (quantity <= 1) {
+                    setQuantity(1);
+                    return;
+                  }
+                  setQuantity((q) => q - 1);
+                }}
+              />
+            </View>
+          )}
 
-        {selectedProduct && (
-          <Button title="Adicionar" onPress={handleAddItem}></Button>
-        )}
+          {selectedProduct && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.addButton,
+                pressed && styles.addButtonPressed,
+                loadingAddItem && styles.addButtonDisabled,
+              ]}
+              onPress={handleAddItem}
+              disabled={loadingAddItem}
+              accessibilityRole="button"
+            >
+              {loadingAddItem ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <>
+                  <SymbolView
+                    name={{
+                      ios: "plus.circle",
+                      android: "add_circle",
+                      web: "add_circle",
+                    }}
+                    tintColor="#FFFFFF"
+                    size={18}
+                  />
+                  <Text style={styles.addButtonText}>Adicionar</Text>
+                </>
+              )}
+            </Pressable>
+          )}
+        </View>
 
         {items.length > 0 && (
           <View style={styles.itemSection}>
-            <Text style={styles.itemTitle}>Itens adicionados</Text>
+            <View style={styles.itemHeader}>
+              <Text style={styles.itemTitle}>Itens adicionados</Text>
+              <Text style={styles.totalText}>Total: {formatPrice(total)}</Text>
+            </View>
             {items.map((i) => (
               <OrderItem item={i} key={i.id} onRemove={handleRemoveItem} />
             ))}
           </View>
         )}
-
-        {items.length > 0 && (
-          <View style={styles.footer}>
-            <Button title="Avançar" onPress={handleAdvance} />
-          </View>
-        )}
       </ScrollView>
+
+      {items.length > 0 && (
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}
+        >
+          <Pressable
+            style={({ pressed }) => [
+              styles.advanceButton,
+              pressed && styles.advanceButtonPressed,
+            ]}
+            onPress={handleAdvance}
+            accessibilityRole="button"
+          >
+            <Text style={styles.advanceButtonText}>Avançar</Text>
+            <SymbolView
+              name={{
+                ios: "arrow.right",
+                android: "arrow_forward",
+                web: "arrow_forward",
+              }}
+              tintColor="#ffffff"
+              size={18}
+            />
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -208,56 +303,169 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: Colors.dark.backgroundElement,
+    backgroundColor: "#141416",
   },
   container: {
     flex: 1,
-    backgroundColor: Colors.dark.background,
+    backgroundColor: "#141416",
   },
   header: {
-    backgroundColor: Colors.dark.backgroundElement,
-    borderBottomWidth: 1,
-    paddingBottom: Spacing.six,
-    paddingHorizontal: Spacing.six,
-  },
-  headerContent: {
+    minHeight: 68,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    backgroundColor: "#222225",
+    borderBottomWidth: 1,
+    borderBottomColor: "#323236",
+  },
+  headerBrand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  headerIcon: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 6,
+    backgroundColor: "#DC2626",
   },
   headerTitle: {
-    fontSize: 24,
+    color: "#F4F4F5",
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "700",
+  },
+  headerSubtitle: {
+    color: "#A1A1AA",
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "500",
   },
   closeButton: {
-    backgroundColor: Colors.dark.textSecondary,
-    height: 24,
-    width: 24,
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#323236",
+    borderRadius: 6,
+    backgroundColor: "#2E2E32",
   },
   scrollContent: {
-    padding: Spacing.five,
-    gap: 14,
+    flex: 1,
+  },
+  scrollContentContainer: {
+    flexGrow: 1,
+    padding: 16,
+    paddingBottom: 24,
+    gap: 16,
+  },
+  builderCard: {
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+  },
+  productLoading: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  fieldLabel: {
+    color: "#18181B",
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
   },
   quantitySection: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: Spacing.five,
+    paddingTop: 4,
+    gap: 12,
   },
   quantityLabel: {
-    color: Colors.dark.text,
-    fontSize: 28,
-    fontWeight: "bold",
+    color: "#18181B",
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "600",
+  },
+  addButton: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 6,
+    backgroundColor: "#DC2626",
+  },
+  addButtonPressed: {
+    opacity: 0.9,
+  },
+  addButtonDisabled: {
+    opacity: 0.7,
+  },
+  addButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "600",
   },
   itemSection: {
-    marginTop: Spacing.four,
-    gap: Spacing.three,
+    gap: 8,
+  },
+  itemHeader: {
+    minHeight: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
   },
   itemTitle: {
-    color: Colors.dark.text,
-    fontWeight: "bold",
-    fontSize: 24,
+    color: "#F4F4F5",
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "600",
+  },
+  totalText: {
+    color: "#A1A1AA",
+    fontFamily: "monospace",
+    fontSize: 14,
+    lineHeight: 16,
   },
   footer: {
-    paddingTop: 24,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    backgroundColor: "#222225",
+    borderTopWidth: 1,
+    borderTopColor: "#323236",
+  },
+  advanceButton: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 6,
+    backgroundColor: "#257544",
+  },
+  advanceButtonPressed: {
+    opacity: 0.9,
+  },
+  advanceButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "600",
   },
 });
