@@ -1,4 +1,5 @@
 import { prisma } from "../../prisma";
+import { expireStalePaymentTransactions } from "../payment/ExpireStalePaymentTransactionsService";
 
 interface itemProps{
     order_id: string;   
@@ -8,15 +9,25 @@ interface itemProps{
 
 export class AddItemOrderService{
     async execute ({amount, order_id,product_id} : itemProps){
+        await expireStalePaymentTransactions(order_id);
         try {
             const orderExistis = await prisma.order.findFirst({
                 where:{
                     id: order_id
-                }
+                },
+                include: {
+                    paymentTransactions: {
+                        where: { status: { in: ["pending", "failed", "cancelled"] } },
+                        select: { id: true },
+                    },
+                },
             })
             
             if(!orderExistis){
                 throw new Error("Order não encontrado")
+            }
+            if (orderExistis.paymentTransactions.length > 0) {
+                throw new Error("Não é possível alterar um pedido com pagamento pendente");
             }
 
             const productExists = await prisma.product.findFirst({
