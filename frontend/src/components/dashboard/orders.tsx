@@ -60,13 +60,13 @@ export function Orders({ token }: OrderProps) {
     ) ?? 0;
 
   return (
-    <section className="min-w-0 space-y-4 text-[#f4f4f5] sm:space-y-6">
-      <header className="flex flex-col gap-3 border-b border-[#323236] pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+    <section className="min-w-0 space-y-4 text-[#f4f4f5] sm:space-y-5">
+      <header className="flex items-center justify-between gap-3 px-0 pb-0 sm:px-0">
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <h1 className="font-heading text-2xl font-bold leading-7 tracking-tight sm:text-3xl">
             Pedidos
           </h1>
-          <span className="rounded-md bg-[#2e2e32] px-2.5 py-1 font-mono text-xs tabular-nums text-[#d4d4d8]">
+          <span className="font-mono text-xs font-medium tabular-nums text-[#a1a1aa]">
             {loading
               ? "Carregando..."
               : error
@@ -82,7 +82,7 @@ export function Orders({ token }: OrderProps) {
           title="Atualizar pedidos"
           onClick={() => void fetchOrders()}
           disabled={loading}
-          className="border-[#323236] bg-[#2e2e32] text-[#f4f4f5] hover:bg-[#3b3b40] hover:text-white"
+          className="shrink-0 border-[#323236] bg-[#2e2e32] text-[#f4f4f5] hover:bg-[#3b3b40] hover:text-white"
         >
           <RefreshCcw
             className={`size-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
@@ -103,7 +103,7 @@ export function Orders({ token }: OrderProps) {
           Carregando pedidos...
         </p>
       ) : orders.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[#424247] px-5 py-12 text-center">
+        <div className="rounded-md border border-dashed border-[#424247] px-4 py-8 text-center sm:px-5 sm:py-12">
           <p className="font-heading text-lg font-semibold text-[#f4f4f5]">
             Nenhum pedido em produção
           </p>
@@ -113,7 +113,7 @@ export function Orders({ token }: OrderProps) {
         </div>
       ) : (
         <div
-          className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4"
+          className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 2xl:grid-cols-4"
           aria-busy={loading}
         >
           {orders.map((order) => {
@@ -133,7 +133,7 @@ export function Orders({ token }: OrderProps) {
               >
                 <header className="flex flex-col gap-3 border-b border-[#e5e7eb] p-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-heading text-xl font-bold tracking-tight">
+                    <h2 className="font-heading text-lg font-bold tracking-tight sm:text-xl">
                       Mesa {order.table}
                     </h2>
                     <span

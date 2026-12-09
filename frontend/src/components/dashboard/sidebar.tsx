@@ -2,7 +2,14 @@
 
 import { LogoutAction } from "@/actions/auth";
 import { cn } from "cn";
-import { LogOut, Package, Pizza, ShoppingCart, Tags } from "lucide-react";
+import {
+  CreditCard,
+  LogOut,
+  Package,
+  Pizza,
+  ShoppingCart,
+  Tags,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "../ui/button";
@@ -16,6 +23,11 @@ const menuItems = [
     title: "Pedidos",
     href: "/dashboard",
     icon: ShoppingCart,
+  },
+  {
+    title: "Pagamentos",
+    href: "/dashboard/payments",
+    icon: CreditCard,
   },
   {
     title: "Produtos",
@@ -65,7 +77,7 @@ export function Sidebar({ userName }: SidebarProps) {
 
         <nav
           aria-label="Navegação principal"
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-2 gap-2"
         >
           {menuItems.map((menu) => {
             const Icon = menu.icon;
