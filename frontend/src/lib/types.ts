@@ -48,5 +48,7 @@ export interface Order{
     status: boolean;
     draft:boolean;
     createdAt: string;
+    paymentStatus?: "PENDING" | "PAID" | "FAILED" | "CANCELLED" | "REFUNDED";
+    paymentMethod?: "PIX" | "CARD" | "CASH" | "CHECKOUT" | null;
     items?: Items[];
 }

@@ -16,7 +16,7 @@ async function AuthenticatedDashboardLayout({
     <div className="flex h-screen overflow-hidden text-white bg-chart-4 ">
         <Sidebar userName={user.name}/>
         <div className="flex flex-1 flex-col overflow-hidden">
-            <MobileSidebar/>
+            <MobileSidebar userName={user.name}/>
             <main className="flex-1 overflow-y-auto">
                 <div className="container max-w-full px-4 py-6">{children}</div>
             </main>
