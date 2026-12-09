@@ -25,6 +25,8 @@ import { DetailOrderController } from "./controllers/order/DetailOrderController
 import { SendOrderController } from "./controllers/order/SendOrderController";
 import { FinishOrderController } from "./controllers/order/FinishOrderController";
 import { DeleteOrderController } from "./controllers/order/DeleteOrderController";
+import { CreateCheckoutController } from "./controllers/order/CreateCheckoutController";
+import { MercadoPagoWebhookController } from "./controllers/payment/MercadoPagoWebhookController";
 
 const router = Router();
 const upload = multer(uploadConfig);
@@ -62,6 +64,10 @@ router.delete("/order/remove", isAuthenticated, validateSchema(removeItemSchema)
 router.put("/order/send", isAuthenticated, validateSchema(sendOrderSchema), new SendOrderController().handle);
 
 router.put("/order/finish", isAuthenticated, validateSchema(sendOrderSchema), new FinishOrderController().handle);
+
+router.post("/order/checkout", isAuthenticated, validateSchema(sendOrderSchema), new CreateCheckoutController().handle);
+
+router.post("/webhooks/mercadopago", new MercadoPagoWebhookController().handle);
 
 
 

@@ -15,6 +15,8 @@ export class DetailOrderService {
                 table: true,
                 status: true,
                 draft: true,
+                paymentStatus: true,
+                paymentMethod: true,
                 createdAt: true,
                 updatedAt: true,
                 items: {

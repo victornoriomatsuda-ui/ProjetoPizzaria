@@ -2,8 +2,10 @@ import { SymbolView } from "expo-symbols";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import axios from "axios";
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -84,6 +86,36 @@ export default function Finish() {
       router.replace("/(authenticated)/dashboard");
     } catch {
       setError("Não foi possível enviar o pedido à cozinha. Tente novamente.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handlePayWithMercadoPago() {
+    if (!order_id || items.length === 0 || !order) {
+      return;
+    }
+
+    try {
+      setError("");
+      setLoading(true);
+
+      await api.put("order/send", { order_id });
+      const response = await api.post<{ checkout_url: string }>("/order/checkout", {
+        order_id,
+      });
+      await Linking.openURL(response.data.checkout_url);
+
+      router.dismissAll();
+      router.replace("/(authenticated)/dashboard");
+    } catch (error) {
+      const apiError = axios.isAxiosError<{ error?: string }>(error)
+        ? error.response?.data?.error
+        : undefined;
+      setError(
+        apiError ??
+          "Não foi possível iniciar o pagamento. O pedido pode já ter sido enviado; confira os pedidos e tente novamente.",
+      );
     } finally {
       setLoading(false);
     }
@@ -191,6 +223,22 @@ export default function Finish() {
                   />
                   <Text style={styles.finishButtonText}>Finalizar Pedido</Text>
                 </>
+              )}
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.paymentButton,
+                (pressed || loading) && styles.finishButtonPressed,
+              ]}
+              onPress={handlePayWithMercadoPago}
+              disabled={loading || loadingOrder || items.length === 0 || !order}
+              accessibilityRole="button"
+            >
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.paymentButtonText}>Pagar com Mercado Pago</Text>
               )}
             </Pressable>
 
@@ -406,6 +454,20 @@ const styles = StyleSheet.create({
   },
   finishButtonText: {
     color: "#4ADE80",
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "600",
+  },
+  paymentButton: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 6,
+    backgroundColor: "#009EE3",
+  },
+  paymentButtonText: {
+    color: "#FFFFFF",
     fontSize: 14,
     lineHeight: 18,
     fontWeight: "600",

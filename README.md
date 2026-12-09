@@ -25,6 +25,7 @@ O projeto permite cadastrar usuários, autenticar acessos, organizar categorias 
 - Listagem e detalhamento de pedidos.
 - Envio de pedidos para a produção.
 - Finalização de pedidos.
+- Pagamentos online com Mercado Pago Checkout Pro e atualização do status por webhook.
 - Validação de dados recebidos com Zod.
 
 ### Frontend
@@ -55,6 +56,7 @@ O projeto permite cadastrar usuários, autenticar acessos, organizar categorias 
 | [JWT](https://jwt.io/) | Autenticação baseada em token. |
 | [bcryptjs](https://github.com/dcodeIO/bcrypt.js) | Hash e validação de senhas. |
 | [Cloudinary](https://cloudinary.com/) | Hospedagem das imagens enviadas para produtos. |
+| [Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs) | Checkout Pro e confirmação de pagamentos por webhook. |
 | [Next.js](https://nextjs.org/) | Framework React usado pelo frontend. |
 | [React](https://react.dev/) | Construção da interface e componentes interativos. |
 | [Tailwind CSS](https://tailwindcss.com/) | Estilização da interface. |
@@ -66,6 +68,7 @@ O projeto permite cadastrar usuários, autenticar acessos, organizar categorias 
 - Node.js e npm.
 - PostgreSQL acessível por uma URL de conexão.
 - Conta Cloudinary para o cadastro de imagens de produtos.
+- Conta Mercado Pago para configurar pagamentos.
 - Git, caso o projeto seja obtido por clonagem.
 
 Versões mínimas específicas do Node.js não estão declaradas no projeto. Não há arquivos de gerenciamento de versão como `.nvmrc` ou `.node-version`.
@@ -113,12 +116,26 @@ JWT_SECRET="seu-segredo-jwt"
 CLOUDINARY_CLOUD_NAME="seu-cloud-name"
 CLOUDINARY_API_KEY="sua-api-key"
 CLOUDINARY_API_SECRET="sua-api-secret"
+MERCADOPAGO_ACCESS_TOKEN="seu-access-token"
+MERCADOPAGO_WEBHOOK_SECRET="sua-assinatura-secreta"
+API_PUBLIC_URL="https://seu-dominio-ou-tunel"
 ```
 
 - `PORT`: porta HTTP da API. O valor de exemplo é `3333`.
 - `DATABASE_URL`: URL de conexão PostgreSQL usada pelo Prisma.
 - `JWT_SECRET`: chave usada para assinar e validar tokens JWT.
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET`: credenciais do Cloudinary usadas no upload das imagens.
+- `MERCADOPAGO_ACCESS_TOKEN`: credencial privada usada somente pelo backend.
+- `MERCADOPAGO_WEBHOOK_SECRET`: assinatura secreta gerada na configuração de Webhooks da aplicação Mercado Pago.
+- `API_PUBLIC_URL`: origem HTTPS pública desta API, necessária para o Mercado Pago enviar notificações. Em desenvolvimento, use um túnel HTTPS (por exemplo, ngrok) para expor a API local. Não use `localhost` nem `api.mercadopago.com`.
+
+#### Configurar a aplicação Mercado Pago
+
+1. Acesse [Suas integrações](https://www.mercadopago.com.br/developers/panel/app) e crie uma aplicação para a pizzaria.
+2. Na aplicação, use **Checkout Pro** e copie o Access Token de teste para `MERCADOPAGO_ACCESS_TOKEN` no backend. Não exponha esse token no app web ou mobile.
+3. Configure Webhooks para o evento **Payments** (`payment`) e copie a assinatura secreta para `MERCADOPAGO_WEBHOOK_SECRET`.
+4. Disponibilize a API em uma URL HTTPS pública e configure `API_PUBLIC_URL` com essa origem (por exemplo, `https://<seu-tunel>`). O backend envia ao Mercado Pago a URL `/webhooks/mercadopago`; não use `https://api.mercadopago.com`.
+5. Teste com credenciais e compradores de teste. Antes de produção, troque pelo Access Token de produção e configure a URL pública definitiva e as notificações de produção.
 
 O banco deve estar disponível antes da inicialização da API. As migrations existentes podem ser aplicadas a partir da pasta `backend`:
 
@@ -225,6 +242,22 @@ Authorization: Bearer <token>
 | `DELETE` | `/order/remove` | JWT | Remover item do pedido |
 | `PUT` | `/order/send` | JWT | Enviar pedido |
 | `PUT` | `/order/finish` | JWT | Finalizar pedido |
+| `POST` | `/order/checkout` | JWT | Criar/reutilizar checkout Mercado Pago |
+| `POST` | `/webhooks/mercadopago` | Mercado Pago | Receber atualizações de pagamento assinadas |
+
+Para criar o checkout, primeiro envie o pedido à produção (`PUT /order/send`) e então chame `POST /order/checkout` com `{ "order_id": "<id>" }` e o JWT. O backend calcula o total usando os preços persistidos, e retorna `checkout_url`; redirecione o cliente para essa URL. O status confirmado pelo webhook fica disponível em `GET /order/detail` como `paymentStatus` e `paymentMethod`. O endpoint de webhook valida a assinatura e consulta o pagamento na API Mercado Pago antes de atualizar o pedido.
+
+Exemplo de requisição:
+
+```http
+POST /order/checkout
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{"order_id":"<order_id>"}
+```
+
+O cliente deve abrir `checkout_url` no navegador. Não considere o retorno visual do checkout como confirmação de pagamento: a confirmação confiável é o `paymentStatus` atualizado pelo webhook.
 
 ### Exemplos
 
