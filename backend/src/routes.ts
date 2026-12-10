@@ -27,6 +27,13 @@ import { FinishOrderController } from "./controllers/order/FinishOrderController
 import { DeleteOrderController } from "./controllers/order/DeleteOrderController";
 import { CreateCheckoutController } from "./controllers/order/CreateCheckoutController";
 import { MercadoPagoWebhookController } from "./controllers/payment/MercadoPagoWebhookController";
+import { ChatController } from "./controllers/chat/ChatController";
+import { authorizeChat } from "./middlewares/authorizeChat";
+import {
+    chatHistoryRequestSchema,
+    chatMessageRequestSchema,
+    chatReadRequestSchema,
+} from "./schemas/chatSchema";
 
 const router = Router();
 const upload = multer(uploadConfig);
@@ -68,6 +75,39 @@ router.put("/order/finish", isAuthenticated, validateSchema(sendOrderSchema), ne
 router.post("/order/checkout", isAuthenticated, validateSchema(sendOrderSchema), new CreateCheckoutController().handle);
 
 router.post("/webhooks/mercadopago", new MercadoPagoWebhookController().handle);
+
+const chatController = new ChatController();
+
+router.get(
+    "/chat/messages",
+    isAuthenticated,
+    authorizeChat,
+    validateSchema(chatHistoryRequestSchema),
+    chatController.listMessages.bind(chatController),
+);
+
+router.post(
+    "/chat/messages",
+    isAuthenticated,
+    authorizeChat,
+    validateSchema(chatMessageRequestSchema),
+    chatController.createMessage.bind(chatController),
+);
+
+router.post(
+    "/chat/read",
+    isAuthenticated,
+    authorizeChat,
+    validateSchema(chatReadRequestSchema),
+    chatController.markRead.bind(chatController),
+);
+
+router.get(
+    "/chat/unread",
+    isAuthenticated,
+    authorizeChat,
+    chatController.unreadCount.bind(chatController),
+);
 
 
 

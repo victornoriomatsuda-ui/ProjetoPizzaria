@@ -60,3 +60,25 @@ export async function requiredAdmin(): Promise<User> {
 
     return user;
 }
+
+export async function requiredAdminSession(): Promise<{ user: User; token: string }> {
+    const token = await getToken();
+
+    if (!token) {
+        redirect("/login");
+    }
+
+    let user: User;
+    try {
+        user = await apiClient<User>("/me", { token });
+    } catch (error) {
+        console.log(error);
+        redirect("/login");
+    }
+
+    if (user.role !== "ADMIN") {
+        redirect("/access-denied");
+    }
+
+    return { user, token };
+}

@@ -9,6 +9,7 @@ interface AuthProviderProps {
 
 interface AuthContextData {
   user: User | null;
+  token: string | null;
   signed: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
@@ -18,31 +19,33 @@ interface AuthContextData {
 const AuthContext = createContext({} as AuthContextData);
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [signed, setSigned] = useState(false);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    async function loadData() {
-      await loadStorageData();
-    }
-    loadData();
-  }, []);
+  const [token, setToken] = useState<string | null>(null);
 
   async function loadStorageData() {
     try {
-      setLoading(true);
       const storedToken = await AsyncStorage.getItem("@token:pizzaria");
       const storedUser = await AsyncStorage.getItem("@user:pizzaria");
 
       if (storedToken && storedUser) {
+        setToken(storedToken);
         setUser(JSON.parse(storedUser));
       }
     } catch (error) {
+      console.error("Não foi possível carregar a sessão salva:", error);
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadStorageData();
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, []);
 
   async function signIn(email: string, password: string) {
     try {
@@ -56,6 +59,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await AsyncStorage.setItem("@token:pizzaria", token);
       await AsyncStorage.setItem("@user:pizzaria", JSON.stringify(userData));
 
+      setToken(token);
       setUser(userData);
     } catch (error) {
       console.log(error);
@@ -66,11 +70,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
   async function signOut() {
     await AsyncStorage.removeItem("@token:pizzaria");
     await AsyncStorage.removeItem("@user:pizzaria");
+    setToken(null);
     setUser(null);
   }
 
   return (
-    <AuthContext value={{ signed: !!user, loading, signIn, user, signOut }}>
+    <AuthContext value={{ signed: !!user, loading, signIn, user, token, signOut }}>
       {children}
     </AuthContext>
   );

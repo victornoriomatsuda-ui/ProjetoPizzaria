@@ -2,8 +2,9 @@ import { Colors } from "@/constants/theme";
 import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { useAuth } from "../../../contexts/authContext";
+import { StaffChat } from "../../../components/staffChat";
 
-export default function authenticatedLayout() {
+export default function AuthenticatedLayout() {
   const { loading, signed } = useAuth();
   const router = useRouter();
 
@@ -11,13 +12,14 @@ export default function authenticatedLayout() {
     if (!loading && !signed) {
       router.replace("/login");
     }
-  }, [loading, signed]);
+  }, [loading, router, signed]);
 
   if (loading || !signed) {
     return null;
   }
 
   return (
+    <>
     <Stack
       screenOptions={{
         headerShown: true,
@@ -38,5 +40,7 @@ export default function authenticatedLayout() {
         options={{ headerShown: true, headerTitle: "finalizar pedido" }}
       />
     </Stack>
+    <StaffChat />
+    </>
   );
 }

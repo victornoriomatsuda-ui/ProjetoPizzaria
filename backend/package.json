@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "test": "tsx --test src/services/chat/chatUtils.test.ts src/services/chat/chatAuthorization.test.ts"
   },
   "keywords": [],
   "author": "",
@@ -33,6 +34,7 @@
     "mercadopago": "^3.7.0",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
+    "socket.io": "^4.8.4",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   }
