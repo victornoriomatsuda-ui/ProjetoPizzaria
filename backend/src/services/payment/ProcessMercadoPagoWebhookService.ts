@@ -29,6 +29,7 @@ export class ProcessMercadoPagoWebhookService {
 
         const transaction = await prisma.paymentTransaction.findUnique({
             where: { id: payment.external_reference },
+            include: { orders: { select: { id: true } } },
         });
         if (!transaction) {
             return;
@@ -80,8 +81,15 @@ export class ProcessMercadoPagoWebhookService {
                           ? "CARD"
                           : undefined;
 
-                await database.order.update({
-                    where: { id: transaction.orderId },
+                const orderIds = [
+                    ...new Set([
+                        transaction.orderId,
+                        ...transaction.orders.map((order) => order.id),
+                    ]),
+                ];
+
+                await database.order.updateMany({
+                    where: { id: { in: orderIds } },
                     data: {
                         paymentStatus,
                         ...(payment.status === "approved" && paymentMethod ? { paymentMethod } : {}),

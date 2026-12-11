@@ -50,7 +50,8 @@ model PaymentTransaction {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  order  Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  orders Order[] @relation("GroupedPaymentOrders")
 
   @@index([orderId])
 }
@@ -142,9 +143,10 @@ model Order {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  paymentStatus       PaymentStatus        @default(PENDING)
-  paymentMethod       PaymentMethod?
-  paymentTransactions PaymentTransaction[]
+  paymentStatus              PaymentStatus        @default(PENDING)
+  paymentMethod              PaymentMethod?
+  paymentTransactions        PaymentTransaction[]
+  groupedPaymentTransactions PaymentTransaction[] @relation("GroupedPaymentOrders")
 
   @@map("orders")
 }

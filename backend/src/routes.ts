@@ -17,7 +17,7 @@ import { ListProductsController } from "./controllers/product/ListProductsContro
 import { DeleteProductController } from "./controllers/product/DeleteProductController";
 import { ListProductsByCategoryController } from "./controllers/product/ListProductsByCategoryController";
 import { CreateOrderController } from "./controllers/order/CreateOrderController";
-import { addItemSchema, CreateOrderSchema, removeItemSchema, sendOrderSchema } from "./schemas/orderSchema";
+import { addItemSchema, CreateOrderSchema, createCheckoutSchema, removeItemSchema, sendOrderSchema } from "./schemas/orderSchema";
 import { ListOrdersController } from "./controllers/order/ListOrdersController";
 import { AddItemController } from "./controllers/order/AddItemController";
 import { RemoveItemController } from "./controllers/order/RemoveItemController";
@@ -72,7 +72,7 @@ router.put("/order/send", isAuthenticated, validateSchema(sendOrderSchema), new 
 
 router.put("/order/finish", isAuthenticated, validateSchema(sendOrderSchema), new FinishOrderController().handle);
 
-router.post("/order/checkout", isAuthenticated, validateSchema(sendOrderSchema), new CreateCheckoutController().handle);
+router.post("/order/checkout", isAuthenticated, validateSchema(createCheckoutSchema), new CreateCheckoutController().handle);
 
 router.post("/webhooks/mercadopago", new MercadoPagoWebhookController().handle);
 

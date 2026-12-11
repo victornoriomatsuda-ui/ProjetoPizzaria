@@ -26,3 +26,10 @@ export const sendOrderSchema = z.object({
         order_id: z.string().min(1)
     }),
 });
+
+export const createCheckoutSchema = z.object({
+    body: z.object({
+        order_id: z.string().min(1).optional(),
+        order_ids: z.array(z.string().min(1)).min(1).optional(),
+    }).refine(({ order_id, order_ids }) => Boolean(order_id) !== Boolean(order_ids)),
+});
