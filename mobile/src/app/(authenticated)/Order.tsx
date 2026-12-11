@@ -2,8 +2,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
+import axios from "axios";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -98,7 +100,24 @@ export default function Order() {
       setSelectedProduct("");
       setQuantity(1);
     } catch (error) {
-      console.log(error);
+      const apiError = axios.isAxiosError<{
+        error?: string;
+        details?: { message?: string }[];
+      }>(error)
+        ? error.response?.data?.details
+            ?.map((detail) => detail.message)
+            .filter(Boolean)
+            .join("\n") || error.response?.data?.error
+        : undefined;
+
+      console.error(
+        "Falha ao adicionar produto ao pedido:",
+        apiError ?? (error instanceof Error ? error.message : error),
+      );
+      Alert.alert(
+        "Erro ao adicionar produto",
+        apiError ?? "Não foi possível adicionar o produto. Tente novamente.",
+      );
     } finally {
       setLoadingAddItem(false);
     }

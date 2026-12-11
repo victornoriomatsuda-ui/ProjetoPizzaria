@@ -21,6 +21,10 @@ export class RemoveItemOrderService {
                             where: { status: { in: ["pending", "failed", "cancelled"] } },
                             select: { id: true },
                         },
+                        groupedPaymentTransactions: {
+                            where: { status: { in: ["pending", "failed", "cancelled"] } },
+                            select: { id: true },
+                        },
                     },
                 },
             },
@@ -29,7 +33,10 @@ export class RemoveItemOrderService {
         if (!itemExists) {
             throw new Error("Item não encontrado na order");
         }
-        if (itemExists.order.paymentTransactions.length > 0) {
+        if (
+            itemExists.order.paymentTransactions.length > 0 ||
+            itemExists.order.groupedPaymentTransactions.length > 0
+        ) {
             throw new Error("Não é possível alterar um pedido com pagamento pendente");
         }
 

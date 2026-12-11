@@ -8,7 +8,14 @@ import {
   mergeChatMessages,
 } from "@/lib/chat";
 import { MessageCircle, Send, X } from "lucide-react";
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  FormEvent,
+  KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { io } from "socket.io-client";
 
 interface StaffChatProps {
@@ -232,7 +239,7 @@ export function StaffChat({ token }: StaffChatProps) {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Fechar chat"
-              className="rounded-md p-2 text-[#a1a1aa] hover:bg-[#323236] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+              className="rounded-md p-2 text-[#a1a1aa] hover:bg-[#323236] hover:text-white focus-visible:outline-2 focus-visible:outline-white"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
@@ -283,7 +290,9 @@ export function StaffChat({ token }: StaffChatProps) {
                     })}
                   </time>
                 </div>
-                <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                <p className="whitespace-pre-wrap wrap-break-words">
+                  {message.content}
+                </p>
               </article>
             ))}
             <div ref={messagesEndRef} />
@@ -312,7 +321,10 @@ export function StaffChat({ token }: StaffChatProps) {
             </div>
           )}
 
-          <form onSubmit={sendMessage} className="border-t border-[#3b3b40] p-3">
+          <form
+            onSubmit={sendMessage}
+            className="border-t border-[#3b3b40] p-3"
+          >
             {sendError && (
               <p role="alert" className="mb-2 text-xs text-red-300">
                 Mensagem não enviada: {sendError}
@@ -330,14 +342,17 @@ export function StaffChat({ token }: StaffChatProps) {
               />
               <button
                 type="submit"
-                disabled={sending || !draft.trim() || Array.from(draft.trim()).length > 500}
+                disabled={
+                  sending ||
+                  !draft.trim() ||
+                  Array.from(draft.trim()).length > 500
+                }
                 aria-label="Enviar mensagem"
                 className="flex size-10 shrink-0 items-center justify-center rounded-md bg-[#dc2626] text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Send className="size-4" aria-hidden="true" />
               </button>
             </div>
-          
           </form>
         </section>
       )}
@@ -347,7 +362,7 @@ export function StaffChat({ token }: StaffChatProps) {
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-label={open ? "Fechar chat" : "Abrir chat"}
-        className="relative flex size-12 items-center justify-center rounded-full bg-[#dc2626] text-white shadow-lg transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="relative flex size-12 items-center justify-center rounded-full bg-[#dc2626] text-white shadow-lg transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         {open ? (
           <X className="size-5" aria-hidden="true" />

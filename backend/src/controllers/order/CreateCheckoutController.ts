@@ -18,8 +18,10 @@ export class CreateCheckoutController {
             });
         }
 
-        const { order_id } = req.body;
-        const checkout = await new CreateCheckoutService().execute({ order_id });
+        const { order_id, order_ids } = req.body;
+        const checkout = await new CreateCheckoutService().execute({
+            order_ids: order_ids ?? [order_id],
+        });
 
         return res.status(checkout.reused ? 200 : 201).json({
             transaction_id: checkout.transactionId,

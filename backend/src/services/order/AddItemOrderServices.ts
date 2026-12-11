@@ -20,13 +20,20 @@ export class AddItemOrderService{
                         where: { status: { in: ["pending", "failed", "cancelled"] } },
                         select: { id: true },
                     },
+                    groupedPaymentTransactions: {
+                        where: { status: { in: ["pending", "failed", "cancelled"] } },
+                        select: { id: true },
+                    },
                 },
             })
             
             if(!orderExistis){
                 throw new Error("Order não encontrado")
             }
-            if (orderExistis.paymentTransactions.length > 0) {
+            if (
+                orderExistis.paymentTransactions.length > 0 ||
+                orderExistis.groupedPaymentTransactions.length > 0
+            ) {
                 throw new Error("Não é possível alterar um pedido com pagamento pendente");
             }
 
@@ -70,8 +77,8 @@ export class AddItemOrderService{
 
 
         } catch (err) {
-            console.log(err)
-            throw new Error("Erro ao adicionar item")
+            console.error(err);
+            throw err;
         }
     }
 }

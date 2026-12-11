@@ -44,13 +44,15 @@ const paymentStatusLabels: Record<string, string> = {
 export function PendingPayments({ token }: PendingPaymentsProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingCheckoutId, setLoadingCheckoutId] = useState<string | null>(
+  const [loadingCheckoutTable, setLoadingCheckoutTable] = useState<number | null>(
     null,
   );
-  const [checkoutUrls, setCheckoutUrls] = useState<Record<string, string>>({});
+  const [checkoutLinks, setCheckoutLinks] = useState<
+    Record<string, { url: string; orderIds: string[] }>
+  >({});
   const [error, setError] = useState("");
   const [checkoutError, setCheckoutError] = useState<{
-    orderId: string;
+    table: number;
     message: string;
   } | null>(null);
 
@@ -115,31 +117,46 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
     [orders],
   );
 
-  async function handleCreateCheckout(orderId: string) {
-    setLoadingCheckoutId(orderId);
+  const paymentGroups = useMemo(() => {
+    const groups = new Map<number, Order[]>();
+
+    for (const order of orders) {
+      const tableOrders = groups.get(order.table) ?? [];
+      tableOrders.push(order);
+      groups.set(order.table, tableOrders);
+    }
+
+    return Array.from(groups, ([table, tableOrders]) => ({
+      table,
+      orders: tableOrders,
+    }));
+  }, [orders]);
+
+  async function handleCreateCheckout(table: number, orderIds: string[]) {
+    setLoadingCheckoutTable(table);
     setCheckoutError(null);
 
     try {
       const checkout = await apiClient<CheckoutResponse>("/order/checkout", {
         method: "POST",
         token,
-        body: JSON.stringify({ order_id: orderId }),
+        body: JSON.stringify({ order_ids: orderIds }),
       });
 
-      setCheckoutUrls((current) => ({
+      setCheckoutLinks((current) => ({
         ...current,
-        [orderId]: checkout.checkout_url,
+        [table]: { url: checkout.checkout_url, orderIds: [...orderIds].sort() },
       }));
     } catch (requestError: unknown) {
       setCheckoutError({
-        orderId,
+        table,
         message:
           requestError instanceof Error && requestError.message
             ? requestError.message
             : "Não foi possível gerar o link de pagamento.",
       });
     } finally {
-      setLoadingCheckoutId(null);
+      setLoadingCheckoutTable(null);
     }
   }
 
@@ -155,7 +172,7 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
               ? "Carregando..."
               : error
                 ? "Indisponível"
-                : `${orders.length} em aberto`}
+                : `${orders.length} ${orders.length === 1 ? "pedido" : "pedidos"} em aberto`}
           </span>
         </div>
         <Button
@@ -222,26 +239,46 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
         </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3">
-          {orders.map((order) => {
+          {paymentGroups.map((group) => {
+            const groupItems = group.orders.flatMap((order) => order.items ?? []);
             const itemCount =
-              order.items?.reduce((count, item) => count + item.amount, 0) ?? 0;
-            const total =
-              order.items?.reduce(
-                (sum, item) => sum + item.product.price * item.amount,
-                0,
-              ) ?? 0;
-            const createdAt = Date.parse(order.createdAt);
-            const paymentStatus = order.paymentStatus ?? "PENDING";
+              groupItems.reduce((count, item) => count + item.amount, 0);
+            const total = groupItems.reduce(
+              (sum, item) => sum + item.product.price * item.amount,
+              0,
+            );
+            const createdAt = Date.parse(group.orders[0].createdAt);
+            const paymentStatus = group.orders.some(
+              (order) => order.paymentStatus === "FAILED",
+            )
+              ? "FAILED"
+              : group.orders.some(
+                    (order) => order.paymentStatus === "CANCELLED",
+                  )
+                ? "CANCELLED"
+                : "PENDING";
+            const hasItems = groupItems.length > 0;
+            const groupOrderIds = group.orders
+              .map((order) => order.id)
+              .sort();
+            const checkoutLink = checkoutLinks[group.table];
+            const checkoutUrl =
+              checkoutLink?.orderIds.length === groupOrderIds.length &&
+              checkoutLink.orderIds.every(
+                (orderId, index) => orderId === groupOrderIds[index],
+              )
+                ? checkoutLink.url
+                : null;
 
             return (
               <article
-                key={order.id}
+                key={group.table}
                 className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[#e5e7eb] bg-white text-[#18181b]"
               >
                 <header className="flex flex-col gap-3 border-b border-[#e5e7eb] p-4">
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="font-heading text-xl font-bold tracking-tight">
-                      Mesa {order.table}
+                      Mesa {group.table}
                     </h2>
                     <span
                       role="status"
@@ -275,6 +312,9 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
                         ? "Horário indisponível"
                         : dateTimeFormatter.format(createdAt)}
                       <span aria-hidden="true">|</span>
+                      {group.orders.length}{" "}
+                      {group.orders.length === 1 ? "pedido" : "pedidos"}
+                      <span aria-hidden="true">|</span>
                       {itemCount} {itemCount === 1 ? "item" : "itens"}
                     </span>
                     <span className="shrink-0 font-mono font-semibold tabular-nums text-[#18181b]">
@@ -283,9 +323,9 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
                   </div>
                 </header>
 
-                {order.items?.length ? (
+                {groupItems.length ? (
                   <ul className="divide-y divide-[#e5e7eb]">
-                    {order.items.slice(0, 3).map((item) => (
+                    {groupItems.slice(0, 3).map((item) => (
                       <li
                         key={item.id}
                         className="flex min-w-0 items-start gap-3 px-4 py-3"
@@ -298,21 +338,21 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
                         </span>
                       </li>
                     ))}
-                    {order.items.length > 3 && (
+                    {groupItems.length > 3 && (
                       <li className="px-4 py-2 text-xs text-[#52525b]">
-                        + {order.items.length - 3}{" "}
-                        {order.items.length - 3 === 1 ? "item" : "itens"}
+                        + {groupItems.length - 3}{" "}
+                        {groupItems.length - 3 === 1 ? "item" : "itens"}
                       </li>
                     )}
                   </ul>
                 ) : (
                   <p className="px-4 py-4 text-sm text-[#71717a]">
-                    Nenhum item neste pedido.
+                    Nenhum item nestes pedidos.
                   </p>
                 )}
 
                 <footer className="mt-auto flex flex-col gap-3 border-t border-[#e5e7eb] bg-[#f3f4f6] px-4 py-3">
-                  {checkoutError?.orderId === order.id && (
+                  {checkoutError?.table === group.table && (
                     <p
                       role="alert"
                       className="flex items-start gap-2 text-xs text-red-800"
@@ -326,14 +366,14 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="min-w-0 text-xs text-[#52525b]">
-                      {order.items?.length
+                      {hasItems
                         ? "Aguardando confirmação"
                         : "Adicione itens para cobrar"}
                     </span>
                     <div className="flex items-center gap-3">
-                      {checkoutUrls[order.id] && (
+                      {checkoutUrl && (
                         <a
-                          href={checkoutUrls[order.id]}
+                          href={checkoutUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-[#1d4ed8] hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]"
@@ -347,14 +387,18 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
                       )}
                       <Button
                         type="button"
-                        onClick={() => void handleCreateCheckout(order.id)}
+                        onClick={() =>
+                          void handleCreateCheckout(
+                            group.table,
+                            group.orders.map((order) => order.id),
+                          )
+                        }
                         disabled={
-                          !order.items?.length ||
-                          loadingCheckoutId !== null
+                          !hasItems || loadingCheckoutTable !== null
                         }
                         className="gap-2 bg-[#dc2626] text-white hover:bg-[#b91c1c]"
                       >
-                        {loadingCheckoutId === order.id ? (
+                        {loadingCheckoutTable === group.table ? (
                           <>
                             <LoaderCircle
                               className="size-4 animate-spin motion-reduce:animate-none"
