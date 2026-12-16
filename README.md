@@ -1,11 +1,11 @@
 
 # Pizzaria
 
-Aplicação full stack para gerenciamento operacional de uma pizzaria, composta por uma API em Node.js e um painel administrativo web.
+Aplicação full stack para gerenciamento operacional de uma pizzaria, composta por uma API em Node.js, um painel administrativo web e um aplicativo móvel.
 
 O projeto permite cadastrar usuários, autenticar acessos, organizar categorias e produtos, acompanhar pedidos em produção e finalizar pedidos. Ele foi desenvolvido para uso de equipes administrativas e operadores da pizzaria, com permissões baseadas em perfis de usuário.
 
-**Tecnologias principais:** Node.js, TypeScript, Express, Prisma, PostgreSQL, Next.js, React, Tailwind CSS, Cloudinary e JWT.
+**Tecnologias principais:** Node.js, TypeScript, Express, Prisma, PostgreSQL, Next.js, React, Tailwind CSS, React Native, Expo, Cloudinary e JWT.
 
 ## Funcionalidades
 
@@ -36,12 +36,26 @@ O projeto permite cadastrar usuários, autenticar acessos, organizar categorias 
 - Restrição do painel administrativo a usuários com perfil `ADMIN`.
 - Painel de pedidos em produção.
 - Atualização manual da lista de pedidos.
+- Visualização dos pagamentos pendentes, agrupados por mesa.
+- Geração de links do Mercado Pago para todos os pedidos pendentes de uma mesa.
+- Resumo do total em aberto e atualização dos dados manualmente.
 - Visualização detalhada de um pedido e cálculo do total.
 - Finalização de pedidos pelo painel.
 - Cadastro de categorias.
 - Cadastro de produtos com nome, preço, descrição, categoria e imagem.
 - Exclusão de produtos.
 - Interface responsiva construída com componentes reutilizáveis.
+
+### Mobile
+
+- Login e manutenção da sessão.
+- Navegação por arquivo com Expo Router.
+- Consulta de categorias e produtos.
+- Criação e acompanhamento de pedidos.
+- Adição e remoção de itens.
+- Finalização de pedidos.
+- Chat com a equipe via Socket.IO.
+- Interface construída com React Native e componentes reutilizáveis.
 
 ## Tecnologias utilizadas
 
@@ -62,6 +76,9 @@ O projeto permite cadastrar usuários, autenticar acessos, organizar categorias 
 | [Tailwind CSS](https://tailwindcss.com/) | Estilização da interface. |
 | [shadcn/ui](https://ui.shadcn.com/) | Base de componentes reutilizáveis da interface. |
 | [Lucide React](https://lucide.dev/) | Ícones utilizados no painel. |
+| [Expo](https://expo.dev/) | Plataforma e ferramentas para o aplicativo móvel React Native. |
+| [React Native](https://reactnative.dev/) | Construção da interface móvel. |
+| [Socket.IO](https://socket.io/) | Comunicação em tempo real no chat da equipe. |
 
 ## Pré-requisitos
 
@@ -161,6 +178,23 @@ API_URL="http://localhost:3333"
 
 Ambas as variáveis apontam para a API local no exemplo. O cliente HTTP utiliza `NEXT_PUBLIC_API_URL`.
 
+### 5. Configurar o aplicativo mobile
+
+Entre em `mobile` e configure a URL da API em um arquivo `.env`:
+
+```dotenv
+EXPO_PUBLIC_API_URL="http://localhost:3333"
+```
+
+Em um dispositivo físico, substitua `localhost` pelo endereço IP da máquina na rede local. A variável é validada pelo arquivo `mobile/config/api.config.ts` e não pode ficar vazia.
+
+Instale as dependências:
+
+```bash
+cd ../mobile
+npm install
+```
+
 ## Executando localmente
 
 Inicie o backend em um terminal:
@@ -180,6 +214,15 @@ npm run dev
 ```
 
 Abra `http://localhost:3000` no navegador. A raiz da aplicação redireciona para a tela de login.
+
+Em outro terminal, inicie o aplicativo Expo:
+
+```bash
+cd mobile
+npm start
+```
+
+Use o Expo Go, um emulador ou um simulador e mantenha o backend acessível pela URL configurada em `EXPO_PUBLIC_API_URL`.
 
 ## Como usar
 
@@ -245,7 +288,7 @@ Authorization: Bearer <token>
 | `POST` | `/order/checkout` | JWT | Criar/reutilizar checkout Mercado Pago |
 | `POST` | `/webhooks/mercadopago` | Mercado Pago | Receber atualizações de pagamento assinadas |
 
-Para criar o checkout, primeiro envie o pedido à produção (`PUT /order/send`) e então chame `POST /order/checkout` com `{ "order_id": "<id>" }` e o JWT. O backend calcula o total usando os preços persistidos, e retorna `checkout_url`; redirecione o cliente para essa URL. O status confirmado pelo webhook fica disponível em `GET /order/detail` como `paymentStatus` e `paymentMethod`. O endpoint de webhook valida a assinatura e consulta o pagamento na API Mercado Pago antes de atualizar o pedido.
+Para criar o checkout, envie o pedido à produção (`PUT /order/send`) e depois chame `POST /order/checkout` com o JWT. A API aceita tanto `order_id` para um pedido único quanto `order_ids` para vários pedidos associados à mesma mesa. O backend calcula o total usando os preços persistidos e retorna `checkout_url`; redirecione o cliente para essa URL. O status confirmado pelo webhook fica disponível em `GET /order/detail` como `paymentStatus` e `paymentMethod`. O endpoint de webhook valida a assinatura e consulta o pagamento na API Mercado Pago antes de atualizar os pedidos.
 
 Exemplo de requisição:
 
@@ -254,7 +297,7 @@ POST /order/checkout
 Authorization: Bearer <token>
 Content-Type: application/json
 
-{"order_id":"<order_id>"}
+{"order_ids":["<order_id_1>","<order_id_2>"]}
 ```
 
 O cliente deve abrir `checkout_url` no navegador. Não considere o retorno visual do checkout como confirmação de pagamento: a confirmação confiável é o `paymentStatus` atualizado pelo webhook.
@@ -328,8 +371,9 @@ curl -X POST http://localhost:3333/product \
 | `npm run dev` | Inicia o servidor em modo watch com `tsx watch src/server.ts`. |
 | `npx prisma migrate dev` | Aplica o fluxo de desenvolvimento das migrations Prisma. |
 | `npx prisma migrate deploy` | Aplica migrations já existentes em um ambiente não interativo. |
+| `npm test` | Executa os testes de chat com `node:test` por meio do `tsx`. |
 
-Não há scripts de build, start de produção ou testes configurados no backend.
+Não há scripts de build ou start de produção configurados no backend.
 
 ### Frontend
 
@@ -338,6 +382,16 @@ Não há scripts de build, start de produção ou testes configurados no backend
 | `npm run dev` | Inicia o servidor de desenvolvimento Next.js. |
 | `npm run build` | Gera o build de produção. |
 | `npm run start` | Inicia a aplicação Next.js usando o build produzido. |
+
+### Mobile
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm start` | Inicia o servidor de desenvolvimento do Expo. |
+| `npm run android` | Abre o aplicativo em um emulador Android configurado. |
+| `npm run ios` | Abre o aplicativo em um simulador iOS configurado. |
+| `npm run web` | Executa a interface móvel no navegador. |
+| `npm run lint` | Executa o lint configurado pelo Expo. |
 
 ## Estrutura do projeto
 
@@ -361,7 +415,7 @@ pizzaria/
 │   ├── .env.example
 │   ├── package.json
 │   └── tsconfig.json
-└── frontend/
+├── frontend/
     ├── src/
     │   ├── actions/
     │   ├── app/
@@ -369,6 +423,22 @@ pizzaria/
     │   └── lib/
     ├── public/
     ├── .env.example
+    ├── package.json
+    └── tsconfig.json
+└── mobile/
+    ├── src/
+    │   ├── app/
+    │   ├── constants/
+    │   ├── hooks/
+    │   └── global.css
+    ├── components/
+    ├── config/
+    ├── contexts/
+    ├── services/
+    ├── types/
+    ├── utils/
+    ├── assets/
+    ├── app.json
     ├── package.json
     └── tsconfig.json
 ```
@@ -395,4 +465,14 @@ pizzaria/
 - `src/lib/api.ts`: cliente HTTP usado pelo frontend.
 - `src/lib/auth.ts`: obtenção, gravação e remoção do token via cookies.
 - `src/lib/types.ts`: tipos compartilhados das entidades.
+
+### Mobile
+
+- `src/app`: telas e rotas gerenciadas pelo Expo Router.
+- `src/constants` e `src/hooks`: tema, aparência e hooks reutilizáveis.
+- `components`: controles de interface usados pelas telas.
+- `contexts/authContext.tsx`: estado e contexto de autenticação.
+- `config/api.config.ts`: leitura e validação de `EXPO_PUBLIC_API_URL`.
+- `services/api.ts`: cliente HTTP utilizado pelo aplicativo.
+- `utils/chat.ts` e `utils/format.ts`: utilitários de chat e formatação.
 
