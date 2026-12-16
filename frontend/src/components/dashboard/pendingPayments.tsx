@@ -44,9 +44,9 @@ const paymentStatusLabels: Record<string, string> = {
 export function PendingPayments({ token }: PendingPaymentsProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingCheckoutTable, setLoadingCheckoutTable] = useState<number | null>(
-    null,
-  );
+  const [loadingCheckoutTable, setLoadingCheckoutTable] = useState<
+    number | null
+  >(null);
   const [checkoutLinks, setCheckoutLinks] = useState<
     Record<string, { url: string; orderIds: string[] }>
   >({});
@@ -108,8 +108,7 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
         (total, order) =>
           total +
           (order.items?.reduce(
-            (orderTotal, item) =>
-              orderTotal + item.product.price * item.amount,
+            (orderTotal, item) => orderTotal + item.product.price * item.amount,
             0,
           ) ?? 0),
         0,
@@ -240,9 +239,13 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
       ) : (
         <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3">
           {paymentGroups.map((group) => {
-            const groupItems = group.orders.flatMap((order) => order.items ?? []);
-            const itemCount =
-              groupItems.reduce((count, item) => count + item.amount, 0);
+            const groupItems = group.orders.flatMap(
+              (order) => order.items ?? [],
+            );
+            const itemCount = groupItems.reduce(
+              (count, item) => count + item.amount,
+              0,
+            );
             const total = groupItems.reduce(
               (sum, item) => sum + item.product.price * item.amount,
               0,
@@ -258,9 +261,7 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
                 ? "CANCELLED"
                 : "PENDING";
             const hasItems = groupItems.length > 0;
-            const groupOrderIds = group.orders
-              .map((order) => order.id)
-              .sort();
+            const groupOrderIds = group.orders.map((order) => order.id).sort();
             const checkoutLink = checkoutLinks[group.table];
             const checkoutUrl =
               checkoutLink?.orderIds.length === groupOrderIds.length &&
@@ -307,7 +308,10 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
 
                   <div className="flex items-center justify-between gap-2 text-xs text-[#52525b]">
                     <span className="inline-flex min-w-0 items-center gap-1.5 font-mono tabular-nums">
-                      <Clock3 className="size-3.5 shrink-0" aria-hidden="true" />
+                      <Clock3
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
                       {Number.isNaN(createdAt)
                         ? "Horário indisponível"
                         : dateTimeFormatter.format(createdAt)}
@@ -376,7 +380,7 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
                           href={checkoutUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-[#1d4ed8] hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-[#1d4ed8] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]"
                         >
                           Abrir checkout
                           <ExternalLink
@@ -393,9 +397,7 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
                             group.orders.map((order) => order.id),
                           )
                         }
-                        disabled={
-                          !hasItems || loadingCheckoutTable !== null
-                        }
+                        disabled={!hasItems || loadingCheckoutTable !== null}
                         className="gap-2 bg-[#dc2626] text-white hover:bg-[#b91c1c]"
                       >
                         {loadingCheckoutTable === group.table ? (
