@@ -143,7 +143,9 @@ export function OrderModal({ onClose, orderId, token }: OrderModalProps) {
           {order && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <h2 className="font-heading text-lg font-bold text-[#18181b]">
-                Mesa {order.table}
+                {order.table === null
+                  ? `Endereço: ${order.address}`
+                  : `Mesa ${order.table}`}
               </h2>
               <span
                 role="status"

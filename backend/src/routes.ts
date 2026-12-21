@@ -34,6 +34,8 @@ import {
     chatMessageRequestSchema,
     chatReadRequestSchema,
 } from "./schemas/chatSchema";
+import { createCustomerSchema } from "./schemas/createCustomerSchema";
+import { CreateCustomerController } from "./controllers/customer/CreateCustomerController";
 
 const router = Router();
 const upload = multer(uploadConfig);
@@ -75,6 +77,8 @@ router.put("/order/finish", isAuthenticated, validateSchema(sendOrderSchema), ne
 router.post("/order/checkout", isAuthenticated, validateSchema(createCheckoutSchema), new CreateCheckoutController().handle);
 
 router.post("/webhooks/mercadopago", new MercadoPagoWebhookController().handle);
+
+router.post("/customer", isAuthenticated, validateSchema(createCustomerSchema), new CreateCustomerController().handle);
 
 const chatController = new ChatController();
 

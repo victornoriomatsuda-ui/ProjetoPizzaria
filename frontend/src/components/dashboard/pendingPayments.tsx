@@ -79,6 +79,7 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
         ordersWithDetails
           .filter(
             (order) =>
+              order.table !== null &&
               order.paymentStatus !== "PAID" &&
               order.paymentStatus !== "REFUNDED",
           )
@@ -120,6 +121,8 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
     const groups = new Map<number, Order[]>();
 
     for (const order of orders) {
+      if (order.table === null) continue;
+
       const tableOrders = groups.get(order.table) ?? [];
       tableOrders.push(order);
       groups.set(order.table, tableOrders);
@@ -274,7 +277,7 @@ export function PendingPayments({ token }: PendingPaymentsProps) {
             return (
               <article
                 key={group.table}
-                className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[#e5e7eb] bg-white text-[#18181b]"
+                className="flex min-h-60 min-w-0 flex-col overflow-hidden rounded-md border border-[#e5e7eb] bg-white text-[#18181b]"
               >
                 <header className="flex flex-col gap-3 border-b border-[#e5e7eb] p-4">
                   <div className="flex items-center justify-between gap-3">
