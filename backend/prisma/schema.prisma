@@ -134,9 +134,12 @@ model Product {
 
 model Order {
   id     String  @id @default(uuid())
-  table  Int
+  table  Int? 
+  address String?
   status Boolean @default(false)
   draft  Boolean @default(true)
+  delivery Boolean @default(false)
+ 
 
   items item[]
 
@@ -165,4 +168,15 @@ model item {
   product    Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
 
   @@map("items")
+}
+
+model customer {
+  id        String   @id @default(uuid())
+  phone     String
+  address   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+
+  @@map("customers")
 }
