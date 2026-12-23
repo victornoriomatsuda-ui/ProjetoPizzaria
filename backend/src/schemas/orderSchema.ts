@@ -1,9 +1,15 @@
 import { z } from "zod";
 
 export const CreateOrderSchema = z.object({
-    body: z.object({
-        table: z.number().int().positive(),
-    }),
+    body: z.union([
+        z.object({
+            table: z.number().int().positive(),
+        }).strict(),
+        z.object({
+            delivery: z.literal(true),
+            address: z.string().trim().min(1),
+        }).strict(),
+    ]),
 });
 
 export const  addItemSchema = z.object({

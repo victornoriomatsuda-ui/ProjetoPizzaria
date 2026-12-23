@@ -14,6 +14,7 @@ import {
 import { canAccessStaffChat } from "./services/chat/chatAuthorization";
 import { ChatService } from "./services/chat/chatService";
 import { prisma } from "./prisma";
+import { connectRedis } from "./config/redis";
 
 const CHAT_MESSAGE_CLEANUP_INTERVAL_MS = 60 * 1000;
 const chatService = new ChatService();
@@ -111,6 +112,12 @@ setInterval(() => {
 
 const PORT = process.env.PORT! || 3333;
 
-httpServer.listen(PORT, ( () => {
-    console.log(`Servidor rodando em http://localhost:${PORT}`)
-}))
+async function startServer(): Promise<void> {
+    await connectRedis();
+
+    httpServer.listen(PORT, () => {
+        console.log(`Servidor rodando em http://localhost:${PORT}`)
+    });
+}
+
+void startServer();
