@@ -83,13 +83,11 @@ O projeto permite cadastrar usuários, autenticar acessos, organizar categorias 
 
 ## Pré-requisitos
 
-- Node.js e npm.
+- Node.js e npm. (Node.js® v24.21.0)
 - PostgreSQL acessível por uma URL de conexão.
 - Conta Cloudinary para o cadastro de imagens de produtos.
 - Conta Mercado Pago para configurar pagamentos.
 - Git, caso o projeto seja obtido por clonagem.
-
-Versões mínimas específicas do Node.js não estão declaradas no projeto. Não há arquivos de gerenciamento de versão como `.nvmrc` ou `.node-version`.
 
 ## Instalação
 
