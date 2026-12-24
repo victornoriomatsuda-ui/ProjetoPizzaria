@@ -8,8 +8,19 @@ export class CreateCustomerController {
     try {
       const customer = await createCustomerService.execute({ phone, address });
       return res.status(201).json(customer);
-    } catch (err) {
-      return res.status(400).json();
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        return res.status(409).json({
+          error: "Já existe um cliente cadastrado com esse telefone",
+        });
+      }
+
+      throw error;
     }
   }
 }

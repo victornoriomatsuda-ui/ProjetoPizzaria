@@ -1,4 +1,5 @@
 import { prisma } from "../../prisma";
+import { normalizeBrazilianPhone } from "../../utils/phone";
 
 interface CreateCustomerProps {
   phone: string;
@@ -7,16 +8,16 @@ interface CreateCustomerProps {
 
 export class CreateCustomerService {
   async execute({ phone, address }: CreateCustomerProps) {
-    try {
-      const customer = await prisma.customer.create({
-        data: {
-          phone: phone,
-          address: address,
-        },
-      });
-      return customer;
-    } catch (err) {
-      throw new Error("Falha ao criar cliente");
+    const normalizedPhone = normalizeBrazilianPhone(phone);
+    if (!normalizedPhone) {
+      throw new Error("Telefone brasileiro inválido");
     }
+
+    return prisma.customer.create({
+      data: {
+        phone: normalizedPhone,
+        address: address.trim(),
+      },
+    });
   }
 }
