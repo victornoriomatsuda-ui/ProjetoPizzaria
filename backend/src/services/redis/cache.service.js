@@ -1,4 +1,4 @@
-import { getRedisClient } from "../config/redis.js";
+import { getRedisClient } from "../config/redis.d.ts";
 
 export const cacheService = {
   async set(key, value, expiration = 3600) {

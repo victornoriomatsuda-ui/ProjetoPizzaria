@@ -34,7 +34,7 @@ import {
     chatMessageRequestSchema,
     chatReadRequestSchema,
 } from "./schemas/chatSchema";
-import { createCustomerSchema } from "./schemas/createCustomerSchema";
+import { createCustomerSchema, getCustomerSchema } from "./schemas/createCustomerSchema";
 import { CreateCustomerController } from "./controllers/customer/CreateCustomerController";
 import { ListCustomerController } from "./controllers/customer/ListCustomerController";
 
@@ -81,7 +81,7 @@ router.post("/webhooks/mercadopago", new MercadoPagoWebhookController().handle);
 
 router.post("/customer", isAuthenticated, validateSchema(createCustomerSchema), new CreateCustomerController().handle);
 
-router.get("/customer", isAuthenticated, new ListCustomerController().handle);
+router.get("/customer", isAuthenticated, validateSchema(getCustomerSchema), new ListCustomerController().handle);
 
 
 const chatController = new ChatController();
